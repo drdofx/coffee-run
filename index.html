@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Coffee Run — Ngopi Dulu</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hud-bar">
+        <div class="brand">
+          <span class="cup">☕</span>
+          <div>
+            <h1>COFFEE RUN</h1>
+            <span class="sub">Ngopi dulu, prod belakangan</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div><span class="lbl">SCORE</span><strong id="score">0</strong></div>
+          <div><span class="lbl">BEST</span><strong id="best" class="muted">0</strong></div>
+          <div><span class="lbl">KOPI</span><strong id="cups" class="amber">0</strong></div>
+        </div>
+        <button id="mute" class="mute-btn" type="button" title="Toggle sound">🔊</button>
+      </header>
+
+      <div class="rush-wrap">
+        <span class="rush-lbl" id="rush-lbl">KOPISUS RUSH</span>
+        <div class="rush-track"><div class="rush-fill" id="rush-fill"></div></div>
+      </div>
+
+      <div class="stage">
+        <canvas id="game" width="960" height="400"></canvas>
+
+        <div class="overlay" id="start-overlay">
+          <div class="card">
+            <span class="tag">CASUAL · ZERO BRAINCELLS REQUIRED</span>
+            <h2>Lari pulang sambil nyari Es Kopi Susu</h2>
+            <p>Loncatin bug &amp; error <code>502</code>, nunduk pas ada ping Slack <code>"quick call?"</code>.</p>
+            <div class="keys">
+              <span><kbd>SPACE</kbd> / Tap = Jump (×2!)</span>
+              <span><kbd>↓</kbd> / <kbd>S</kbd> = Slide</span>
+            </div>
+            <button id="start-btn" class="play-btn" type="button">GAS LARI</button>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="over-overlay">
+          <div class="card">
+            <span class="tag red">BONK!</span>
+            <h2 id="quip">Kesandung error 502.</h2>
+            <div class="over-stats">
+              <div><span>SCORE</span><strong id="over-score">0</strong></div>
+              <div><span>BEST</span><strong id="over-best">0</strong></div>
+              <div><span>KOPI</span><strong id="over-cups">0</strong></div>
+            </div>
+            <button id="retry-btn" class="play-btn" type="button">LARI LAGI</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="touch-controls">
+        <button id="touch-slide" type="button">⬇ SLIDE</button>
+        <button id="touch-jump" type="button">⬆ JUMP</button>
+      </footer>
+    </main>
+    <script src="game.js" type="module"></script>
+  </body>
+</html>
