@@ -11,18 +11,25 @@ python3 -m http.server 8081
 # Open http://127.0.0.1:8081
 ```
 
+Or play on GitHub Pages once enabled on `main` (`/`).
+
 ## Controls
 
-- `SPACE` / `↑` / `W` / Tap — **Jump** (and **Double Jump**!)
+- `SPACE` / `↑` / `W` / Tap — **Jump** (with **double jump**, coyote time, & jump buffering!)
 - `↓` / `S` / Slide button — **Slide** under flying Slack pings
 
-## Features
+## Features (v2)
 
-- Parallax dusk skyline, clouds, twinkling stars, and animated runner
-- Dodge bugs, `502` barriers, `PR`/lembur stacks, and flying `"quick call?"` Slack pings
-- Grab **☕ Es Kopi Susu** (+50) and **🍜 Indomie** (+120)
-- Collect 5 coffees to trigger **KOPISUS RUSH** (5s invincible smash mode!)
-- Synthesized Web Audio SFX (mute toggle included) & `localStorage` high score
+- **Dynamic sky cycle:** Golden Hour → Sunset → Twilight → Midnight Rain (with twinkling stars, moon/sun, & drizzle!)
+- **Rich parallax world:** skyscrapers with glowing neon signs (`WARKOP`, `NGOPI`, `NO DEPLOY`), trees, utility poles with power lines, and a passing scooter
+- **Expressive animations:** swinging arms & legs, blinking eyes, waving scarf, Rush sunglasses, golden afterimages, speed lines, slide dust, & bonk tumble
+- **Power-ups & checkpoints:**
+  - **☕ Es Kopi Susu** (+50 × combo) & **🍜 Indomie** (+120 × combo)
+  - **KOPISUS RUSH** (5 coffees → 5s invincible smash mode with hitstop!)
+  - **🎧 Noise-Cancelling** (6s — deflects `"quick call?"` Slack pings!)
+  - **🧲 Magnet Kopi** (6s — pulls nearby coffee & Indomie straight to you!)
+  - **Warkop Checkpoint** every 1,000 pts with confetti burst (+250)
+- **Synthesized Web Audio SFX + optional lo-fi beat** (`🎵` & `🔊` toggles) + `localStorage` high score
 
 ## License
 
