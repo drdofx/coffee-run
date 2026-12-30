@@ -18,7 +18,13 @@ Or play on GitHub Pages once enabled on `main` (`/`).
 - `SPACE` / `↑` / `W` / Tap — **Jump** (with **double jump**, coyote time, & jump buffering!)
 - `↓` / `S` / Slide button — **Slide** under flying Slack pings
 
-## Features (v2)
+- `P` or `Esc` pauses and resumes. Switching tabs pauses automatically.
+
+## Features (v3)
+
+- Three hearts per run with 1.6 seconds of protection after a hit. Follow coffee trails over bugs and under pings.
+- Ojol Express flies you through a free noodle buffet every eight obstacles.
+- Difficulty and weather advance with distance so scoring combos keeps the pace predictable.
 
 - **Dynamic sky cycle:** Golden Hour → Sunset → Twilight → Midnight Rain (with twinkling stars, moon/sun, & drizzle!)
 - **Rich parallax world:** skyscrapers with glowing neon signs (`WARKOP`, `NGOPI`, `NO DEPLOY`), trees, utility poles with power lines, and a passing scooter
@@ -34,3 +40,7 @@ Or play on GitHub Pages once enabled on `main` (`/`).
 ## License
 
 [MIT](LICENSE)
+
+## Browser smoke test
+
+With Playwright Core and Chromium available, run `node smoke.cjs` from the repo root. Set `CHROME` to a custom Chromium executable if needed. The test defaults to the local file. Set `URL` to test a running server.

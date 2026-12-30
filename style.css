@@ -205,3 +205,32 @@ kbd { font-family: var(--mono); font-size: 11px; font-weight: 700; background: #
   .stats { gap: 12px; }
   .stats strong { font-size: 15px; }
 }
+
+#lives { color: #ff718d; letter-spacing: 3px; white-space: nowrap; }
+#resume { max-width: 220px; }
+#start-overlay { justify-content: flex-end; background: linear-gradient(95deg, transparent 32%, #140d28ed 76%); backdrop-filter: none; }
+#start-overlay .card { background: none; border: none; box-shadow: none; text-align: left; max-width: 404px; }
+#start-overlay h2 { font: italic 1000 58px/.91 var(--sans); letter-spacing: -3px; color: #ffedba; text-shadow: 3px 4px #b03958; margin: 6px 0 16px; }
+#start-overlay p { color: #fff; }
+.keys { justify-content: flex-start; }
+.play-btn { box-shadow: 0 4px #ab5024; }
+.touch-controls button { touch-action: none; }
+@media (pointer: coarse) { .touch-controls { display: flex; } }
+@media (max-width: 860px) {
+  .hud-bar, .rush-wrap { flex-wrap: wrap; gap: 6px; }
+  .stats { order: 3; width: 100%; justify-content: space-between; }
+  .sub { display: none; }
+  .overlay { position: relative; padding: 4px; }
+  #start-overlay { background: var(--panel); justify-content: center; }
+  #start-overlay h2 { font-size: 32px; letter-spacing: -1px; }
+  #start-overlay br { display: none; }
+  #start-overlay h2 br { display: inline; }
+  .card { padding: 14px; }
+  .brand { gap: 4px; }
+  .brand h1 { font-size: 14px; }
+  .hud-bar { padding: 8px; }
+  body { padding: 7px; }
+  .buffs:empty { display: none; }
+  .rush-track { min-width: 85px; }
+}
+#mute { font: bold 11px var(--mono); }

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <title>Coffee Run — Ngopi Dulu</title>
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <main class="shell">
@@ -23,13 +23,14 @@
           <div><span class="lbl">KOPI</span><strong id="cups" class="amber">0</strong></div>
         </div>
         <div class="btn-group">
-          <button id="music-btn" class="mute-btn" type="button" title="Toggle lo-fi beat">🎵</button>
-          <button id="mute" class="mute-btn" type="button" title="Toggle sound">🔊</button>
+          <button id="pause" class="mute-btn" aria-label="Jeda (P)">Ⅱ</button>
+          <button id="music-btn" class="mute-btn" type="button" title="Toggle lo-fi beat" aria-pressed="true">♫</button>
+          <button id="mute" class="mute-btn" type="button" title="Toggle sound" aria-pressed="true">SFX</button>
         </div>
       </header>
 
       <div class="rush-wrap">
-        <span class="rush-lbl" id="rush-lbl">KOPISUS RUSH</span>
+        <span id="lives"></span><span class="rush-lbl" id="rush-lbl">KOPISUS RUSH</span>
         <div class="rush-track"><div class="rush-fill" id="rush-fill"></div></div>
         <div class="buffs" id="buffs">
           <span class="buff hidden" id="buff-nc">🎧 MUTED</span>
@@ -42,20 +43,15 @@
 
         <div class="overlay" id="start-overlay">
           <div class="card">
-            <span class="tag">CASUAL · ZERO BRAINCELLS REQUIRED</span>
-            <h2>Lari pulang sambil nyari Es Kopi Susu</h2>
-            <p>
-              Loncatin bug &amp; <code>502</code>, nunduk pas ada ping Slack <code>"quick call?"</code>. Grab
-              <strong>🎧 Noise-Cancelling</strong> &amp; <strong>🧲 Magnet Kopi</strong>!
-            </p>
-            <div class="keys">
-              <span><kbd>SPACE</kbd> / Tap = Jump (×2!)</span>
-              <span><kbd>↓</kbd> / <kbd>S</kbd> = Slide</span>
-            </div>
+            <span class="tag">JAKARTA &nbsp; / &nbsp; 17.01 WIB</span>
+            <h2>PULANG<br>TENGGO!</h2>
+            <p>Ikutin jalur kopi. Dapat 5? Terobos semua! <br>Lewati 8 rintangan buat naik ojol terbang.</p>
+            <div class="keys"><span>↑ / Tap ×2 &nbsp; Lompat</span><span>↓ Tahan &nbsp; Nunduk</span></div>
             <button id="start-btn" class="play-btn" type="button">GAS LARI</button>
           </div>
         </div>
 
+        <div class="overlay hidden" id="pause-overlay"><button class="play-btn" id="resume">LANJUT LARI</button></div>
         <div class="overlay hidden" id="over-overlay">
           <div class="card">
             <span class="tag red">BONK!</span>
@@ -75,6 +71,6 @@
         <button id="touch-jump" type="button">⬆ JUMP</button>
       </footer>
     </main>
-    <script src="game.js?v=2" type="module"></script>
+    <script src="game.js?v=3"></script>
   </body>
 </html>

@@ -198,7 +198,10 @@ const state = {
   phase: "start", // start | playing | tumbling | over
   running: false,
   score: 0,
-  best: Number(localStorage.getItem(BEST_KEY) || "0"),
+  best: 0,
+  lives: 3,
+  flight: 0,
+  recover: 0,
   cups: 0,
   combo: 1,
   comboTimer: 0,
@@ -242,6 +245,8 @@ const state = {
   },
 };
 
+try { state.best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* Session only. */ }
+
 function lerp(a, b, t) {
   return a + (b - a) * t;
 }
@@ -251,7 +256,7 @@ function lerpRGB(c1, c2, t) {
 }
 
 function currentSky() {
-  const cycle = (state.score / 500) % SKY_PHASES.length;
+  const cycle = (state.scroll / 4500) % SKY_PHASES.length;
   const idx = Math.floor(cycle);
   const next = (idx + 1) % SKY_PHASES.length;
   const t = cycle - idx;
@@ -289,7 +294,7 @@ function addPopup(x, y, text, color = "#fde047") {
 }
 
 function requestJump() {
-  if (state.phase !== "playing") return;
+  if (state.phase !== "playing" || state.flight > 0) return;
   state.player.jumpBuffer = 0.13;
 }
 
@@ -311,7 +316,7 @@ function tryExecuteJump() {
 }
 
 function setSlide(on) {
-  if (state.phase !== "playing") return;
+  if (state.phase !== "playing" || state.flight > 0) return;
   const p = state.player;
   if (on && !p.sliding) {
     p.sliding = true;
@@ -323,12 +328,12 @@ function setSlide(on) {
 }
 
 function spawnObstacle() {
-  const r = Math.random();
+  const r = state.wave === 1 ? 0.4 : state.wave === 2 ? 0 : Math.random();
   if (r < 0.27) {
     state.obstacles.push({
       kind: "ping",
       x: W + 40,
-      y: GROUND_Y - 56,
+      y: GROUND_Y - 36,
       w: 62,
       h: 34,
       label: Math.random() < 0.5 ? "quick call?" : "P",
@@ -343,24 +348,34 @@ function spawnObstacle() {
   }
 }
 
-function spawnItem() {
-  const r = Math.random();
-  let kind = "kopi";
-  if (r < 0.16) kind = "indomie";
-  else if (r < 0.25) kind = "headphones";
-  else if (r < 0.34) kind = "magnet";
-  const high = Math.random() < 0.54;
-  state.items.push({
-    kind,
-    x: W + 40,
-    y: high ? GROUND_Y - 126 : GROUND_Y - 46,
-    w: 30,
-    h: 30,
-    bob: Math.random() * Math.PI * 2,
-  });
+function item(kind, x, height) {
+  state.items.push({ kind, x, y: GROUND_Y - height, w: 30, h: 30, bob: 0 });
+}
+
+function nextWave() {
+  if (state.wave % 9 === 8 && state.obstacles.some(o => o.x + o.w > state.player.x)) return;
+  state.wave++;
+  if (state.wave % 9 === 0) {
+    state.flight = 5;
+    state.spawnTimer = 5;
+    state.itemTimer = 0;
+    sfx.powerup();
+    return;
+  }
+  spawnObstacle();
+  const o = state.obstacles.at(-1);
+  const low = o.kind === "ping";
+  const center = o.x + o.w / 2 - 15;
+  for (let i = -1; i <= 1; i++) {
+    const kind = i === 0 && state.wave % 3 === 0 ? "indomie" : "kopi";
+    item(kind, center + i * state.speed * 0.18, low ? 15 : 139 - 29 * i * i);
+  }
+  if (state.wave % 4 === 0) item(Math.random() < 0.5 ? "magnet" : "headphones", center + state.speed * 0.67, 29);
+  state.spawnTimer = Math.max(1.24, 2.05 - state.wave * 0.033) + Math.random() * 0.23;
 }
 
 function updateHUD() {
+  el("lives").textContent = "♥".repeat(state.lives) + "♡".repeat(3 - state.lives);
   el("score").textContent = Math.floor(state.score).toLocaleString("en-US");
   el("best").textContent = Math.floor(state.best).toLocaleString("en-US");
   el("combo").textContent = `x${state.combo}`;
@@ -407,7 +422,7 @@ function finishGameOver() {
   state.running = false;
   if (state.score > state.best) {
     state.best = Math.floor(state.score);
-    localStorage.setItem(BEST_KEY, String(state.best));
+    try { localStorage.setItem(BEST_KEY, String(state.best)); } catch { /* Session only. */ }
   }
   el("quip").textContent = QUIPS[Math.floor(Math.random() * QUIPS.length)];
   el("over-score").textContent = Math.floor(state.score).toLocaleString("en-US");
@@ -421,6 +436,11 @@ function startGame() {
   Object.assign(state, {
     phase: "playing",
     running: true,
+    wave: 0,
+    lives: 3,
+    recover: 0,
+    flight: 0,
+    scroll: 0,
     score: 0,
     cups: 0,
     combo: 1,
@@ -457,6 +477,8 @@ function startGame() {
   });
   el("start-overlay").classList.add("hidden");
   el("over-overlay").classList.add("hidden");
+  item("kopi", 480, 30);
+  item("kopi", 565, 30);
   sfx.startBeat();
   updateHUD();
   state.lastTime = performance.now();
@@ -512,7 +534,7 @@ function update(dt) {
     if (state.comboTimer <= 0) state.combo = 1;
   }
 
-  state.speed = Math.min(660, 350 + state.score * 0.085);
+  state.speed = Math.min(555, 350 + state.scroll * 0.005);
   const effectiveSpeed = state.speed * (rushing ? 1.25 : 1);
   state.scroll += effectiveSpeed * dt;
   state.score += dt * (rushing ? 26 : 14);
@@ -521,7 +543,7 @@ function update(dt) {
 
   // Warkop Checkpoint every 1000 points
   if (state.score >= state.nextCheckpoint) {
-    state.checkpointBanner = { x: W + 60, label: `WARKOP ${state.nextCheckpoint}m!` };
+    state.checkpointBanner = { x: W + 60, label: `WARKOP ${state.nextCheckpoint}!` };
     state.nextCheckpoint += 1000;
     state.score += 250;
     sfx.checkpoint();
@@ -573,15 +595,21 @@ function update(dt) {
     state.afterimages.push({ x: p.x + p.w / 2, y: p.y, life: 0.22, maxLife: 0.22, sliding: p.sliding && p.y >= GROUND_Y - 2 });
   }
 
+  state.recover = Math.max(0, state.recover - dt);
   state.spawnTimer -= dt;
-  if (state.spawnTimer <= 0) {
-    spawnObstacle();
-    state.spawnTimer = Math.max(0.76, 1.85 - state.score * 0.0005) + Math.random() * 0.44;
-  }
-  state.itemTimer -= dt;
-  if (state.itemTimer <= 0) {
-    spawnItem();
-    state.itemTimer = 1.05 + Math.random() * 0.85;
+  if (state.spawnTimer <= 0) nextWave();
+  if (state.flight > 0) {
+    state.flight = Math.max(0, state.flight - dt);
+    p.sliding = false;
+    p.vy = 0;
+    p.y = GROUND_Y - 142 * Math.min(1, (5 - state.flight) * 3, state.flight * 3)
+      + 10 * Math.sin(state.flight * Math.PI * 2);
+    spawnParticles(p.x - 12, p.y, "#ffba43", 2, 90);
+    state.itemTimer -= dt;
+    if (state.itemTimer <= 0 && state.flight > 2.25) {
+      item("indomie", W, 169);
+      state.itemTimer = 0.23;
+    }
   }
 
   const pBox = playerHitbox();
@@ -595,14 +623,14 @@ function update(dt) {
       state.obstacles.splice(i, 1);
       continue;
     }
-    if (overlaps(pBox, obstacleHitbox(o))) {
+    if (!state.recover && overlaps(pBox, obstacleHitbox(o))) {
       if (o.kind === "ping" && state.noiseCancelTimer > 0) {
         state.obstacles.splice(i, 1);
         state.score += 60;
         sfx.muteDeflect();
         spawnParticles(o.x + 30, o.y - 16, "#38bdf8", 12, 180);
         addPopup(o.x, o.y - 36, "MUTED! +60", "#38bdf8");
-      } else if (rushing) {
+      } else if (rushing || state.flight > 0) {
         state.obstacles.splice(i, 1);
         state.score += 80;
         state.shake = 0.14;
@@ -611,6 +639,18 @@ function update(dt) {
         spawnParticles(o.x + o.w / 2, o.y - o.h / 2, "#fbbf24", 16, 260);
         addPopup(o.x, o.y - o.h, "SMASH +80", "#fde047");
       } else {
+        state.lives--;
+        if (state.lives > 0) {
+          state.obstacles.splice(i, 1);
+          state.combo = 1;
+          state.recover = 1.6;
+          state.rushMeter = 0;
+          state.shake = 0.2;
+          sfx.bonk();
+          spawnParticles(p.x, p.y - 25, "#fb7185", 16);
+          addPopup(p.x, p.y - 80, "ADUH! -1 ♥", "#ff8896");
+          continue;
+        }
         triggerBonk();
         return;
       }
@@ -635,7 +675,7 @@ function update(dt) {
       continue;
     }
     const iBox = { x: it.x - 4, y: it.y - 18 + Math.sin(it.bob) * 5, w: it.w + 8, h: it.h + 8 };
-    if (overlaps(pBox, iBox)) {
+    if (overlaps(pBox, iBox) && (it.y <= GROUND_Y - 20 || p.sliding || rushing || state.magnetTimer > 0)) {
       state.items.splice(i, 1);
       if (it.kind === "headphones") {
         state.noiseCancelTimer = 6.0;
@@ -1100,10 +1140,10 @@ function drawObstacles() {
 }
 
 const ITEM_META = {
-  kopi: { emoji: "☕", glow: "rgba(251,191,36,0.36)" },
-  indomie: { emoji: "🍜", glow: "rgba(52,211,153,0.36)" },
-  headphones: { emoji: "🎧", glow: "rgba(56,189,248,0.42)" },
-  magnet: { emoji: "🧲", glow: "rgba(244,114,182,0.42)" },
+  kopi: { glow: "rgba(251,191,36,0.36)" },
+  indomie: { label: "MIE", glow: "rgba(52,211,153,0.36)" },
+  headphones: { label: "NC", glow: "rgba(56,189,248,0.42)" },
+  magnet: { label: "MAG", glow: "rgba(244,114,182,0.42)" },
 };
 
 function drawItems() {
@@ -1118,7 +1158,24 @@ function drawItems() {
     ctx.beginPath();
     ctx.arc(it.x + 15, y, 20, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillText(meta.emoji, it.x + 15, y + 1);
+    ctx.translate(it.x + 15, y);
+    if (it.kind === "kopi") {
+      ctx.fillStyle = "#fff5cf";
+      ctx.fillRect(-10, -10, 20, 23);
+      ctx.fillRect(-13, -13, 26, 5);
+      ctx.fillStyle = "#b4512c";
+      ctx.fillRect(-10, -5, 20, 14);
+      ctx.fillStyle = "#ffcd52";
+      ctx.fillRect(-4, -2, 8, 8);
+    } else {
+      ctx.fillStyle = "#19132c";
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff2ae";
+      ctx.font = "bold 14px monospace";
+      ctx.fillText(meta.label, 0, 1);
+    }
     ctx.restore();
   }
 }
@@ -1158,30 +1215,83 @@ function render() {
   drawSpeedLines();
   drawItems();
   drawObstacles();
+  ctx.save();
+  if (state.recover && Math.sin(state.time * 27) > 0) ctx.globalAlpha = 0.38;
+  if (state.flight > 0) {
+    const { x, y } = state.player;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#241732";
+    ctx.beginPath();
+    ctx.roundRect(301, 20, 358, 43, 20);
+    ctx.fill();
+    ctx.fillStyle = "#ffdc62";
+    ctx.font = "900 21px monospace";
+    ctx.fillText("OJOL EXPRESS • MIE GRATIS!", W / 2, 48);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = ["#ff6587","#ffac43","#ffef87","#56efcd","#80baff"][i];
+      ctx.fillRect(0, y + i * 5 - 5, x, 5);
+    }
+    ctx.font = "54px serif";
+    ctx.save();
+    ctx.translate(x + 18, y + 22);
+    for (const dx of [-25, 25]) {
+      ctx.fillStyle = "#17152d";
+      ctx.beginPath();
+      ctx.arc(dx, -4, 12, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = "#ffedac";
+      ctx.fillRect(dx - 4, -8, 8, 8);
+    }
+    ctx.fillStyle = "#22e7a4";
+    ctx.beginPath();
+    ctx.roundRect(-39, -24, 73, 16, 8);
+    ctx.roundRect(19, -48, 12, 35, 5);
+    ctx.fill();
+    ctx.fillStyle = "#fff1aa";
+    ctx.fillRect(29, -46, 7, 9);
+    ctx.restore();
+  }
   drawPlayer();
+  ctx.restore();
   drawRain(sky.rain);
   drawEffects();
   ctx.restore();
 }
 
 function loop(now) {
-  const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - state.lastTime) / 1000));
   state.lastTime = now;
   if (state.running) update(dt);
   render();
   if (state.running) state.raf = requestAnimationFrame(loop);
 }
 
+function pause() {
+  if (state.phase !== "playing" && state.phase !== "paused") return;
+  state.running = !state.running;
+  state.phase = state.running ? "playing" : "paused";
+  state.player.sliding = false;
+  el("pause-overlay").classList.toggle("hidden", state.running);
+  cancelAnimationFrame(state.raf);
+  state.lastTime = performance.now();
+  if (state.running) state.raf = requestAnimationFrame(loop);
+}
+el("pause").onclick = el("resume").onclick = pause;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state.running) pause();
+});
+
 // Controls
 el("start-btn").addEventListener("click", startGame);
 el("retry-btn").addEventListener("click", startGame);
 el("mute").addEventListener("click", () => {
   sfx.sfxOn = !sfx.sfxOn;
-  el("mute").textContent = sfx.sfxOn ? "🔊" : "🔇";
+  el("mute").setAttribute("aria-pressed", sfx.sfxOn);
   el("mute").classList.toggle("off", !sfx.sfxOn);
 });
 el("music-btn").addEventListener("click", () => {
   sfx.musicOn = !sfx.musicOn;
+  el("music-btn").setAttribute("aria-pressed", sfx.musicOn);
   el("music-btn").classList.toggle("off", !sfx.musicOn);
 });
 
@@ -1196,10 +1306,13 @@ el("touch-slide").addEventListener("pointerdown", (e) => {
   e.preventDefault();
   setSlide(true);
 });
+el("touch-slide").addEventListener("pointercancel", () => setSlide(false));
 el("touch-slide").addEventListener("pointerup", () => setSlide(false));
 el("touch-slide").addEventListener("pointerleave", () => setSlide(false));
 
 window.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  if (e.code === "KeyP" || e.code === "Escape") return pause();
   if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
     e.preventDefault();
     if (state.phase === "start" || state.phase === "over") {
